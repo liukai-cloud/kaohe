@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "LED.h"
+#include "Motor.h"
 #include "OLED_Chinese.h"
 #include <string.h>
 
@@ -29,6 +30,8 @@ uint8_t BlinkPhase=0;
 char *ModeTest[3]={"OFF  ","ON   ","BLINK"};
 
 int16_t VarA=0;
+
+uint8_t MotorOn = 0;
 
 void Menu_Show(void)
 {
@@ -72,8 +75,10 @@ void Page_Show(void)
 
 	case PAGE_LINE:
 		OLED_Clear();
-		OLED_ShowString(1,1,"LINE PAGE");
-		OLED_ShowString(2,1,"SENSOR:");
+		OLED_ShowString(1,1,"MOTOR TEST");
+		OLED_ShowString(2,1,"K1:ON/OFF");
+		OLED_ShowString(3,1,"MOTOR:");
+		OLED_ShowString(3,8,MotorOn ? "ON " : "OFF");
 		OLED_ShowString(4,1,"K4:BACK");
 		break;
 
@@ -146,6 +151,8 @@ int main(void)
 
 	OLED_Init();
 	Key_Init();
+	LED_Init();
+	Motor_Init();
 	Serial_Init();
 	Page_Show();
 
@@ -208,10 +215,34 @@ int main(void)
 
 
 
+			/* ---------- LINE 页：K1 开/停电机（第 4 题第一步测试） ---------- */
+			if (Page == PAGE_LINE)
+			{
+				if (key == 1)
+				{
+					if (MotorOn)
+					{
+						MotorOn = 0;
+						Motor_Stop();
+					}
+					else
+					{
+						MotorOn = 1;
+						Motor_SetSpeed(60, 60);      /* 前进 */
+					}
+
+					OLED_ShowString(3,8,"   ");
+					OLED_ShowString(3,8,MotorOn ? "ON " : "OFF");
+				}
+			}
+
 			if (key == 4)
 			{
 				LedMode=0;
 				BlinkCnt=0;
+
+				MotorOn = 0;
+				Motor_Stop();                    /* 退出前停电机 */
 
 				Page = PAGE_MAIN;
 				Page_Show();
