@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include "LED.h"
 #include "Motor.h"
+#include "Buzzer.h"
+#include "Track.h"
 #include "OLED_Chinese.h"
 #include <string.h>
 
@@ -30,6 +32,9 @@ uint8_t BlinkPhase=0;
 char *ModeTest[3]={"OFF  ","ON   ","BLINK"};
 
 int16_t VarA=0;
+
+/* 前置声明：Page_Show 里要调用，但定义在下面 */
+void Var_Show(void);
 
 uint8_t MotorOn = 0;
 
@@ -68,18 +73,17 @@ void Page_Show(void)
 	case PAGE_INFO:
 		OLED_Clear();
 		OLED_ShowString(1,1,"INFO PAGE");
-		OLED_ShowString(2,1,"WangWeizheng");		
+		OLED_ShowString(2,1,"WangWeizheng");
 		OLED_ShowString(3,1,"ID:32601357");
-		
+		Var_Show();                          /* 第 4 行：变量 A */
 		break;
 
 	case PAGE_LINE:
 		OLED_Clear();
-		OLED_ShowString(1,1,"MOTOR TEST");
-		OLED_ShowString(2,1,"K1:ON/OFF");
-		OLED_ShowString(3,1,"MOTOR:");
-		OLED_ShowString(3,8,MotorOn ? "ON " : "OFF");
-		OLED_ShowString(4,1,"K4:BACK");
+		OLED_ShowString(1,1,"LINE TEST");
+		OLED_ShowString(2,1,"K1:MOTOR K2:BEEP");
+		OLED_ShowString(3,1,"0 0 0 0 0");
+		OLED_ShowString(4,1,"HEX:");
 		break;
 
 	case PAGE_EXT:
@@ -153,6 +157,8 @@ int main(void)
 	Key_Init();
 	LED_Init();
 	Motor_Init();
+	Buzzer_Init();
+	Track_Init();
 	Serial_Init();
 	Page_Show();
 
@@ -215,9 +221,14 @@ int main(void)
 
 
 
-			/* ---------- LINE 页：K1 开/停电机（第 4 题第一步测试） ---------- */
+			/* ---------- LINE 页：K1 开/停电机，K2 蜂鸣器响一声 ---------- */
 			if (Page == PAGE_LINE)
 			{
+				if (key == 2)
+				{
+					Buzzer_Beep(200);            /* 响 200ms */
+				}
+
 				if (key == 1)
 				{
 					if (MotorOn)
@@ -271,6 +282,20 @@ int main(void)
 				LED_Show();
 			}
 		}
+		/* ---------- LINE 页：实时显示 5 路传感器 ---------- */
+		if (Page == PAGE_LINE)
+		{
+			uint8_t s = Track_Read();
+
+			OLED_ShowNum(3, 1, (s >> 4) & 1, 1);
+			OLED_ShowNum(3, 3, (s >> 3) & 1, 1);
+			OLED_ShowNum(3, 5, (s >> 2) & 1, 1);
+			OLED_ShowNum(3, 7, (s >> 1) & 1, 1);
+			OLED_ShowNum(3, 9,  s       & 1, 1);
+
+			OLED_ShowHexNum(4, 5, s, 2);
+		}
+
 		Cmd_Handle();  
 		Delay_ms(10);
 	}
