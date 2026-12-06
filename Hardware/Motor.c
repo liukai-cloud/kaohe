@@ -137,8 +137,26 @@ static void Motor_B(int16_t Speed)            /* 右轮 */
 }
 
 
+/* ============================================================================
+ *  死区补偿
+ *
+ *  TT 电机在占空比低于约 20~25% 时转不动（死区）。
+ *  巡线时内侧轮的速度经常被算到 10% 左右，结果就是"那个轮子不转"。
+ *
+ *  解决办法：只要速度不为 0，就至少给 MIN_PWM，保证能转起来。
+ * ==========================================================================*/
+#define MIN_PWM   25
+
+static int16_t Motor_DeadZone(int16_t Speed)
+{
+	if (Speed > 0 && Speed <  MIN_PWM) return  MIN_PWM;
+	if (Speed < 0 && Speed > -MIN_PWM) return -MIN_PWM;
+	return Speed;
+}
+
+
 void Motor_SetSpeed(int16_t Left, int16_t Right)
 {
-	Motor_A(Left);
-	Motor_B(Right);
+	Motor_A(Motor_DeadZone(Left));
+	Motor_B(Motor_DeadZone(Right));
 }
